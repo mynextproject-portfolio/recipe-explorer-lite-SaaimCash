@@ -15,17 +15,21 @@ class RecipeStorage:
     
     def get_recipe(self, recipe_id: str) -> Optional[Recipe]:
         return self.recipes.get(recipe_id)
-    
-    def search_recipes(self, query: str) -> List[Recipe]:
-        if not query:
-            return self.get_all_recipes()
         
-        # Case-insensitive title search
-        query_lower = query.lower()
-        results = []
-        for recipe in self.recipes.values():
-            if query_lower in recipe.title.lower():
-                results.append(recipe)
+    def get_all_cuisines(self) -> List[str]:
+        cuisines = {recipe.cuisine for recipe in self.recipes.values() if recipe.cuisine}
+        return sorted(list(cuisines))
+    
+    def search_recipes(self, query: str = None, cuisine: str = None) -> List[Recipe]:
+        results = self.get_all_recipes()
+        
+        if cuisine:
+            results = [r for r in results if r.cuisine and r.cuisine.lower() == cuisine.lower()]
+            
+        if query:
+            query_lower = query.lower()
+            results = [r for r in results if query_lower in r.title.lower()]
+            
         return results
     
     def create_recipe(self, recipe_data: RecipeCreate) -> Recipe:
@@ -65,6 +69,14 @@ class RecipeStorage:
                 if 'updated_at' in recipe_dict:
                     recipe_dict['updated_at'] = datetime.fromisoformat(recipe_dict['updated_at'])
                 
+                # Migrate legacy string instructions to list of steps
+                if 'instructions' in recipe_dict and isinstance(recipe_dict['instructions'], str):
+                    recipe_dict['instructions'] = [
+                        step.strip()
+                        for step in recipe_dict['instructions'].split('\n\n')
+                        if step.strip()
+                    ]
+
                 recipe = Recipe(**recipe_dict)
                 self.recipes[recipe.id] = recipe
                 count += 1

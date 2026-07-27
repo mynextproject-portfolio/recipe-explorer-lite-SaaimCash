@@ -10,11 +10,11 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/recipes")
-def get_recipes(search: Optional[str] = None):
-    """Get all recipes or search by title"""
+def get_recipes(search: Optional[str] = None, cuisine: Optional[str] = None):
+    """Get all recipes or search by title and cuisine"""
     # TODO: Add pagination when we have more than 100 recipes
-    if search:
-        recipes = recipe_storage.search_recipes(search)
+    if search or cuisine:
+        recipes = recipe_storage.search_recipes(query=search, cuisine=cuisine)
     else:
         recipes = recipe_storage.get_all_recipes()
     
@@ -29,7 +29,7 @@ def export_recipes():
     """Export all recipes as JSON"""
     recipes = recipe_storage.get_all_recipes()
     # Convert to dict for JSON serialization; jsonable_encoder handles datetimes
-    recipes_dict = [recipe.dict() for recipe in recipes]
+    recipes_dict = [recipe.model_dump() for recipe in recipes]
     return JSONResponse(content=jsonable_encoder(recipes_dict))
 
 

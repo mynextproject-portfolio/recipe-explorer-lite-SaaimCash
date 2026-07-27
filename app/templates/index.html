@@ -11,9 +11,17 @@
 <!-- Search Form -->
 <div class="row mb-4">
     <div class="col-md-8">
-        <form method="get" action="/" class="d-flex">
-            <input class="form-control me-2" type="search" name="search" 
+        <form method="get" action="/" class="d-flex gap-2">
+            <input class="form-control" type="search" name="search" 
                    placeholder="Search recipes by title..." value="{{ search_query }}">
+            
+            <select name="cuisine" class="form-select" style="max-width: 200px;">
+                <option value="">All Cuisines</option>
+                {% for c in all_cuisines %}
+                <option value="{{ c }}" {% if cuisine_filter == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+
             <button class="btn btn-outline-primary" type="submit">Search</button>
         </form>
     </div>
@@ -29,8 +37,8 @@
 <div class="row mb-3">
     <div class="col-12">
         <div class="alert alert-light">
-            Found {{ recipes|length }} recipe(s) for "{{ search_query }}"
-            <a href="/" class="btn btn-sm btn-outline-secondary ms-2">Clear Search</a>
+            Found {{ recipes|length }} recipe(s) {% if search_query %}for "{{ search_query }}"{% endif %} {% if cuisine_filter %}in {{ cuisine_filter }} cuisine{% endif %}
+            <a href="/" class="btn btn-sm btn-outline-secondary ms-2">Clear Search/Filter</a>
         </div>
     </div>
 </div>
@@ -49,6 +57,11 @@
                         <small class="text-muted">
                             <strong>Difficulty:</strong> <span class="badge bg-{% if recipe.difficulty == 'Easy' %}success{% elif recipe.difficulty == 'Medium' %}warning{% else %}danger{% endif %}">{{ recipe.difficulty }}</span>
                         </small>
+                        {% if recipe.cuisine %}
+                        <small class="text-muted ms-2">
+                            <strong>Cuisine:</strong> <span class="badge bg-info text-dark">{{ recipe.cuisine }}</span>
+                        </small>
+                        {% endif %}
                     </div>
                     {% if recipe.tags %}
                     <div class="mb-2">

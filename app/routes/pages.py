@@ -10,16 +10,16 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request, search: Optional[str] = None, message: Optional[str] = None):
+def home(request: Request, search: Optional[str] = None, cuisine: Optional[str] = None, message: Optional[str] = None):
     """Home page with recipe list and search"""
-    if search:
-        recipes = recipe_storage.search_recipes(search)
-    else:
-        recipes = recipe_storage.get_all_recipes()
+    recipes = recipe_storage.search_recipes(query=search, cuisine=cuisine)
+    all_cuisines = recipe_storage.get_all_cuisines()
     
     return templates.TemplateResponse(request, "index.html", {
         "recipes": recipes,
         "search_query": search or "",
+        "cuisine_filter": cuisine or "",
+        "all_cuisines": all_cuisines,
         "message": message
     })
 
@@ -65,6 +65,7 @@ def create_recipe_form(
     title: str = Form(...),
     description: str = Form(...),
     difficulty: str = Form(...),
+    cuisine: Optional[str] = Form(None),
     ingredients: str = Form(...),
     instructions: str = Form(...),
     tags: str = Form(...)
@@ -78,6 +79,7 @@ def create_recipe_form(
         # Parse ingredients (one per line) and tags (comma-separated)
         ingredient_list = [ing.strip() for ing in ingredients.split('\n') if ing.strip()]
         tag_list = [tag.strip() for tag in tags.split(',') if tag.strip()]
+        step_list = [s.strip() for s in instructions.split('\n') if s.strip()]
         
         # Validation
         if len(ingredient_list) == 0:
@@ -90,8 +92,9 @@ def create_recipe_form(
             title=title,
             description=description,
             difficulty=difficulty,
+            cuisine=cuisine,
             ingredients=ingredient_list,
-            instructions=instructions.strip(),
+            instructions=step_list,
             tags=tag_list
         )
         
@@ -114,6 +117,7 @@ def update_recipe_form(
     title: str = Form(...),
     description: str = Form(...),
     difficulty: str = Form(...),
+    cuisine: Optional[str] = Form(None),
     ingredients: str = Form(...),
     instructions: str = Form(...),
     tags: str = Form(...)
@@ -127,19 +131,21 @@ def update_recipe_form(
         # Parse ingredients (one per line) and tags (comma-separated)
         ingredient_list = [ing.strip() for ing in ingredients.split('\n') if ing.strip()]
         tag_list = [tag.strip() for tag in tags.split(',') if tag.strip()]
+        step_list = [s.strip() for s in instructions.split('\n') if s.strip()]
         
         if len(ingredient_list) == 0:
             raise ValueError("Need ingredients!")
             
-        if not instructions.strip():
+        if not step_list:
             raise ValueError("Instructions are required")
         
         recipe_data = RecipeUpdate(
             title=title,
             description=description,
             difficulty=difficulty,
+            cuisine=cuisine,
             ingredients=ingredient_list,
-            instructions=instructions.strip(),
+            instructions=step_list,
             tags=tag_list
         )
         
